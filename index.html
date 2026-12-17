@@ -3,476 +3,381 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini Astrology Report Generator</title>
+  <title>AstroInsight — Mini Astrology Report Generator</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', sans-serif; }
-    .glass { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); }
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 85% 10%, rgba(99, 102, 241, 0.22) 0%, transparent 40%),
+        radial-gradient(circle at 15% 85%, rgba(245, 185, 66, 0.12) 0%, transparent 45%),
+        linear-gradient(160deg, #090b14 0%, #0f1326 55%, #07080f 100%);
+      min-height: 100vh;
+      color: #f1f5f9;
+    }
+    .font-display { font-family: 'Cinzel', serif; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.045);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.65);
+    }
+    .gold-glow {
+      box-shadow: 0 0 26px -6px rgba(245, 185, 66, 0.45);
+    }
+    .input-field {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      transition: all 0.2s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: rgba(245, 185, 66, 0.7);
+      box-shadow: 0 0 0 3px rgba(245, 185, 66, 0.18);
+    }
+    .input-field::placeholder { color: #64748b; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow { animation: spinSlow 10s linear infinite; }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .glass-card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      .print-dark { color: #0f172a !important; }
+    }
   </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-slate-800">
+<body class="antialiased selection:bg-amber-400/30 selection:text-amber-200">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-xs w-full no-print"></div>
 
   <!-- Navbar -->
-  <header class="border-b border-white/10 bg-slate-900/60 backdrop-blur-md sticky top-0 z-20">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between text-white">
-      <div class="flex items-center gap-2">
-        <span class="text-xl">✨</span>
-        <h1 class="font-semibold tracking-tight text-sm sm:text-base">AstroInsight — Mini Astrology Report</h1>
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-[#090b14]/80 backdrop-blur-md no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-indigo-500 flex items-center justify-center text-slate-950 font-bold text-lg gold-glow">
+          ✦
+        </div>
+        <div>
+          <span class="font-display text-lg font-bold tracking-wide text-amber-300">AstroInsight</span>
+          <span class="hidden sm:inline-block ml-2 text-[11px] uppercase tracking-widest text-slate-400 border border-white/10 px-2 py-0.5 rounded-full">Vedic Chart</span>
+        </div>
       </div>
-      <div id="navUser" class="hidden items-center gap-3 text-xs sm:text-sm">
-        <span id="navUserName" class="text-indigo-200 font-medium"></span>
-        <button id="logoutBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition font-medium">
-          Logout
+
+      <div id="navUser" class="hidden items-center gap-3">
+        <span id="navUserName" class="text-sm text-slate-300 hidden sm:inline"></span>
+        <button id="logoutBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-100 border border-white/10 transition">
+          Log out
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 py-8">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
 
     <!-- AUTH VIEW -->
-    <section id="authView" class="max-w-md mx-auto mt-6">
-      <div class="glass rounded-2xl shadow-2xl p-6 sm:p-8 border border-white/20">
-        <div class="flex rounded-xl bg-slate-100 p-1 mb-6">
-          <button id="tabLogin" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white shadow text-indigo-700 transition">
-            Login
+    <section id="authView" class="max-w-md mx-auto">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400/20 to-indigo-500/20 border border-amber-300/30 text-amber-300 text-2xl mb-4 gold-glow">
+          ☽
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          Unlock Your <span class="text-amber-300">Cosmic Chart</span>
+        </h1>
+        <p class="mt-2.5 text-sm text-slate-400">
+          Sign in to generate structured planetary reports and save your reading history securely.
+        </p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 sm:p-8">
+        <!-- Auth Tabs -->
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-900/70 border border-white/10 mb-6">
+          <button id="tabLogin" class="py-2 text-sm font-medium rounded-lg transition bg-amber-400 text-slate-950 shadow">
+            Sign In
           </button>
-          <button id="tabRegister" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition">
-            Register
+          <button id="tabRegister" class="py-2 text-sm font-medium rounded-lg transition text-slate-400 hover:text-white">
+            Create Account
           </button>
         </div>
-
-        <div id="authAlert" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
 
         <!-- Login Form -->
         <form id="loginForm" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Email ID</label>
-            <input type="email" id="loginEmail" required placeholder="you@example.com"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
+            <input id="loginEmail" type="email" required placeholder="you@example.com" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-            <input type="password" id="loginPassword" required placeholder="••••••••"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+            <input id="loginPassword" type="password" required placeholder="••••••••" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
           </div>
-          <button type="submit"
-            class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition">
-            Sign In
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-semibold text-sm transition gold-glow">
+            Sign In to Dashboard
           </button>
         </form>
 
         <!-- Register Form -->
-        <form id="registerForm" class="hidden space-y-4">
+        <form id="registerForm" class="space-y-4 hidden">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
-            <input type="text" id="regName" required placeholder="Mohineesh Sharma"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
+            <input id="regName" type="text" required placeholder="Tarun Sharma" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Email ID</label>
-            <input type="email" id="regEmail" required placeholder="you@example.com"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
+            <input id="regEmail" type="email" required placeholder="you@example.com" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Password (min 6 chars)</label>
-            <input type="password" id="regPassword" required minlength="6" placeholder="••••••••"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Password (min 6 characters)</label>
+            <input id="regPassword" type="password" minlength="6" required placeholder="Create a password" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
           </div>
-          <button type="submit"
-            class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition">
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-semibold text-sm transition gold-glow">
             Create Account
           </button>
         </form>
 
-        <p class="text-[11px] text-slate-400 text-center mt-5">
-          Reports are restricted to authenticated users. Stored locally in your browser.
+        <p class="mt-5 text-[11px] text-center text-slate-500">
+          Lightweight demo authentication powered by browser <code class="text-slate-400">localStorage</code>.
         </p>
       </div>
     </section>
 
-    <!-- DASHBOARD VIEW -->
-    <section id="appView" class="hidden space-y-6">
-      <div class="grid lg:grid-cols-12 gap-6">
+    <!-- APP VIEW (Authenticated Only) -->
+    <section id="appView" class="hidden space-y-8">
+      <!-- Top Grid: Birth Form + Saved History -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
 
         <!-- Birth Details Form -->
-        <div class="lg:col-span-5 glass rounded-2xl shadow-xl p-6 border border-white/20">
-          <h2 class="text-lg font-bold text-slate-900 mb-1">Birth Details</h2>
-          <p class="text-xs text-slate-500 mb-5">Enter your birth details to generate your astrology report.</p>
+        <div class="lg:col-span-7 glass-card rounded-2xl p-6 sm:p-7">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h2 class="font-display text-xl font-bold text-white">Birth Details</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Enter your birth information to compute planetary positions.</p>
+            </div>
+            <span class="text-2xl text-amber-300/80">✧</span>
+          </div>
 
           <form id="birthForm" class="space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
-              <input type="text" id="fullName" required placeholder="e.g., Aarav Verma"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth *</label>
-                <input type="date" id="dob" required
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
+                <input id="birthName" type="text" required placeholder="e.g., Tarun Sharma" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Time of Birth *</label>
-                <input type="time" id="tob" required
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Date of Birth</label>
+                <input id="birthDate" type="date" required class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Time of Birth</label>
+                <input id="birthTime" type="time" required class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-slate-300 mb-1.5">Place of Birth</label>
+                <input id="birthPlace" type="text" required placeholder="e.g., New Delhi, India" class="input-field w-full rounded-xl px-4 py-2.5 text-sm" />
               </div>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Place of Birth *</label>
-              <input type="text" id="pob" required placeholder="e.g., Meerut, India"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+              <button id="generateBtn" type="submit" class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-semibold text-sm transition gold-glow inline-flex items-center justify-center gap-2">
+                <span>Generate Astrology Report</span>
+              </button>
+              <span class="text-[11px] text-slate-500">Uses secure <code class="text-slate-400">/api/planets</code> proxy</span>
             </div>
-
-            <!-- Optional API Key override (uses server ASTRO_API_KEY if left blank) -->
-            <div class="pt-2 border-t border-slate-200">
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">
-                FreeAstrologyAPI Key <span class="font-normal text-slate-400">(optional — uses server env or demo fallback)</span>
-              </label>
-              <input type="text" id="apiKey" placeholder="Optional x-api-key override"
-                class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs" />
-            </div>
-
-            <div id="formError" class="hidden p-2.5 rounded-lg bg-red-50 text-red-700 text-xs"></div>
-
-            <button type="submit" id="generateBtn"
-              class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
-              <span>Generate Astrology Report</span>
-            </button>
           </form>
         </div>
 
-        <!-- Report Display -->
-        <div class="lg:col-span-7 glass rounded-2xl shadow-xl p-6 border border-white/20 flex flex-col">
+        <!-- Saved Reports History -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-6 sm:p-7 flex flex-col">
           <div class="flex items-center justify-between mb-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Your Astrology Report</h2>
-              <p id="reportStatus" class="text-xs text-slate-500">Submit birth details to view your structured report.</p>
+              <h2 class="font-display text-xl font-bold text-white">Saved Reports</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Your recent astrology readings</p>
             </div>
-            <span id="sourceBadge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold"></span>
+            <button id="clearHistoryBtn" class="text-[11px] text-slate-400 hover:text-rose-400 transition hidden">
+              Clear all
+            </button>
           </div>
 
-          <div id="reportEmpty" class="flex-1 flex flex-col items-center justify-center text-center py-12 text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">
-            <span class="text-4xl mb-2">🌙</span>
-            <p class="text-sm font-medium text-slate-500">No report generated yet</p>
-            <p class="text-xs mt-1">Fill out the form and click "Generate Astrology Report".</p>
-          </div>
-
-          <div id="reportContent" class="hidden space-y-4">
-            <div class="p-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 id="repName" class="font-bold text-lg"></h3>
-                  <p id="repMeta" class="text-xs text-indigo-100"></p>
-                </div>
-                <div class="text-right">
-                  <div class="text-[11px] uppercase tracking-wider text-indigo-200">Sun Sign</div>
-                  <div id="repSunSign" class="font-bold text-base"></div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Planetary Positions</h4>
-              <div id="planetsGrid" class="grid sm:grid-cols-2 gap-2.5"></div>
-            </div>
-
-            <details class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-              <summary class="font-semibold text-slate-700 cursor-pointer">
-                View API Request Payload (/api/planets → freeastrologyapi.com/planets)
-              </summary>
-              <pre id="apiPayloadPreview" class="mt-2 p-2.5 rounded-lg bg-slate-900 text-emerald-300 overflow-x-auto text-[11px] leading-relaxed"></pre>
-            </details>
-          </div>
+          <div id="historyList" class="space-y-2.5 flex-1 overflow-y-auto max-h-72 pr-1"></div>
         </div>
       </div>
 
-      <!-- Saved Reports History -->
-      <div class="glass rounded-2xl shadow-lg p-6 border border-white/20">
-        <h3 class="text-sm font-bold text-slate-800 mb-3">Saved Reports (Your Account)</h3>
-        <div id="historyList" class="text-xs text-slate-500">No saved reports yet.</div>
+      <!-- Loading Skeleton -->
+      <div id="loadingState" class="hidden glass-card rounded-2xl p-6 sm:p-8 no-print">
+        <div class="flex items-center gap-4 mb-6">
+          <div class="w-10 h-10 rounded-full border-2 border-amber-400/30 border-t-amber-400 spin-slow flex items-center justify-center text-amber-300 text-sm">
+            ✦
+          </div>
+          <div>
+            <p class="font-display text-base font-semibold text-white">Aligning Celestial Coordinates...</p>
+            <p class="text-xs text-slate-400">Querying planetary ephemeris via /api/planets</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
+          <div class="h-24 rounded-xl bg-white/5 border border-white/10"></div>
+          <div class="h-24 rounded-xl bg-white/5 border border-white/10"></div>
+          <div class="h-24 rounded-xl bg-white/5 border border-white/10"></div>
+          <div class="h-24 rounded-xl bg-white/5 border border-white/10"></div>
+          <div class="h-24 rounded-xl bg-white/5 border border-white/10"></div>
+          <div class="h-24 rounded-xl bg-white/5 border border-white/10"></div>
+        </div>
+      </div>
+
+      <!-- Report Output Section -->
+      <div id="reportSection" class="hidden glass-card rounded-2xl p-6 sm:p-8">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 id="reportTitle" class="font-display text-2xl font-bold text-white print-dark">Astrology Report</h2>
+              <span id="reportSourceBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <p id="reportMeta" class="text-xs text-slate-400 mt-1"></p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button id="copyReportBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/10 text-slate-100 transition">
+              Copy Summary
+            </button>
+            <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 transition">
+              Print / PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-3 my-5 no-print">
+          <div class="inline-flex p-1 rounded-xl bg-slate-900/70 border border-white/10">
+            <button data-tab="positions" class="report-tab px-4 py-1.5 rounded-lg text-xs font-medium transition bg-amber-400 text-slate-950">
+              Planetary Positions
+            </button>
+            <button data-tab="summary" class="report-tab px-4 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white">
+              Chart Summary
+            </button>
+            <button data-tab="payload" class="report-tab px-4 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white">
+              API Payload
+            </button>
+          </div>
+
+          <!-- Planet Filters -->
+          <div id="planetFilters" class="flex flex-wrap gap-1.5">
+            <button data-filter="all" class="filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-white/15 text-white border border-white/20">All</button>
+            <button data-filter="personal" class="filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-white/5 text-slate-400 hover:text-white border border-white/10">Personal</button>
+            <button data-filter="outer" class="filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-white/5 text-slate-400 hover:text-white border border-white/10">Outer & Nodes</button>
+            <button data-filter="retro" class="filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-white/5 text-slate-400 hover:text-white border border-white/10">Retrograde</button>
+          </div>
+        </div>
+
+        <!-- Tab: Planetary Positions -->
+        <div id="tabPanelPositions">
+          <div id="planetsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Tab: Chart Summary -->
+        <div id="tabPanelSummary" class="hidden space-y-5">
+          <div id="summaryHighlights" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+          <div id="elementBars" class="p-5 rounded-xl bg-white/5 border border-white/10 space-y-3"></div>
+        </div>
+
+        <!-- Tab: API Payload -->
+        <div id="tabPanelPayload" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-slate-400">Request payload sent to <code class="text-amber-300">POST /api/planets</code></p>
+            <button id="copyJsonBtn" class="px-3 py-1 rounded-lg text-[11px] font-medium bg-white/10 hover:bg-white/20 border border-white/10 text-slate-200 transition">
+              Copy JSON
+            </button>
+          </div>
+          <pre id="payloadPreview" class="p-4 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-amber-200/90 overflow-x-auto max-h-96 tabular-nums"></pre>
+        </div>
       </div>
     </section>
-
   </main>
 
   <script>
-    const USERS_KEY = 'astro_users';
-    const SESSION_KEY = 'astro_session';
-    const REPORTS_KEY = 'astro_reports';
+    // --- Storage Keys ---
+    const USERS_KEY = 'astroinsight_users';
+    const SESSION_KEY = 'astroinsight_session';
+    const HISTORY_KEY = 'astroinsight_reports';
 
-    const getUsers = () => JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const saveUsers = (u) => localStorage.setItem(USERS_KEY, JSON.stringify(u));
-    const getSession = () => JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-    const setSession = (u) => u ? localStorage.setItem(SESSION_KEY, JSON.stringify(u)) : localStorage.removeItem(SESSION_KEY);
-    const getReports = () => JSON.parse(localStorage.getItem(REPORTS_KEY) || '{}');
-    const saveReports = (r) => localStorage.setItem(REPORTS_KEY, JSON.stringify(r));
-
-    const authView = document.getElementById('authView');
-    const appView = document.getElementById('appView');
-    const navUser = document.getElementById('navUser');
-    const navUserName = document.getElementById('navUserName');
-    const authAlert = document.getElementById('authAlert');
-
-    const tabLogin = document.getElementById('tabLogin');
-    const tabRegister = document.getElementById('tabRegister');
-    const loginForm = document.getElementById('loginForm');
-    const registerForm = document.getElementById('registerForm');
-
-    function showAuthAlert(msg, isError = true) {
-      authAlert.textContent = msg;
-      authAlert.className = `mb-4 p-3 rounded-lg text-sm ${isError ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`;
-    }
-
-    tabLogin.addEventListener('click', () => {
-      loginForm.classList.remove('hidden');
-      registerForm.classList.add('hidden');
-      tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white shadow text-indigo-700 transition';
-      tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition';
-      authAlert.classList.add('hidden');
-    });
-
-    tabRegister.addEventListener('click', () => {
-      registerForm.classList.remove('hidden');
-      loginForm.classList.add('hidden');
-      tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white shadow text-indigo-700 transition';
-      tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition';
-      authAlert.classList.add('hidden');
-    });
-
-    registerForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('regName').value.trim();
-      const email = document.getElementById('regEmail').value.trim().toLowerCase();
-      const password = document.getElementById('regPassword').value;
-
-      if (!name || !email || password.length < 6) {
-        return showAuthAlert('Please fill all fields (password min 6 characters).');
-      }
-
-      const users = getUsers();
-      if (users.some(u => u.email === email)) {
-        return showAuthAlert('An account with this email already exists.');
-      }
-
-      users.push({ name, email, password: btoa(password) });
-      saveUsers(users);
-      setSession({ name, email });
-      renderApp();
-    });
-
-    loginForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-      const password = document.getElementById('loginPassword').value;
-
-      const user = getUsers().find(u => u.email === email && u.password === btoa(password));
-      if (!user) {
-        return showAuthAlert('Invalid email or password.');
-      }
-
-      setSession({ name: user.name, email: user.email });
-      renderApp();
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      setSession(null);
-      renderApp();
-    });
-
-    function getSunSign(month, day) {
-      const signs = [
-        ['Capricorn', 20], ['Aquarius', 19], ['Pisces', 20], ['Aries', 20],
-        ['Taurus', 21], ['Gemini', 21], ['Cancer', 22], ['Leo', 23],
-        ['Virgo', 23], ['Libra', 23], ['Scorpio', 22], ['Sagittarius', 22]
-      ];
-      return day < signs[month - 1][1] ? signs[month - 1][0] : signs[month % 12][0];
-    }
-
-    function buildDemoPlanets(sunSign, seed) {
-      const zodiac = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-      const names = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Ascendant'];
-      return names.map((name, i) => ({
-        name,
-        sign: name === 'Sun' ? sunSign : zodiac[(seed + i * 2) % 12],
-        fullDegree: ((seed * 13 + i * 37) % 30).toFixed(2),
-        isRetro: (i === 6 || (seed + i) % 5 === 0) ? 'true' : 'false'
-      }));
-    }
-
-    document.getElementById('birthForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const session = getSession();
-      if (!session) return;
-
-      const fullName = document.getElementById('fullName').value.trim();
-      const dob = document.getElementById('dob').value;
-      const tob = document.getElementById('tob').value;
-      const pob = document.getElementById('pob').value.trim();
-      const apiKey = document.getElementById('apiKey').value.trim();
-      const formError = document.getElementById('formError');
-      const generateBtn = document.getElementById('generateBtn');
-
-      if (!fullName || !dob || !tob || !pob) {
-        formError.textContent = 'All birth detail fields are required.';
-        formError.classList.remove('hidden');
-        return;
-      }
-      formError.classList.add('hidden');
-
-      const [year, month, date] = dob.split('-').map(Number);
-      const [hours, minutes] = tob.split(':').map(Number);
-
-      const payload = {
-        year, month, date, hours, minutes, seconds: 0,
-        latitude: 28.6139, longitude: 77.2090, timezone: 5.5,
-        settings: { observation_point: 'topocentric', ayanamsha: 'lahiri' }
-      };
-
-      generateBtn.disabled = true;
-      generateBtn.innerHTML = '<span>Generating...</span>';
-
-      let planets = [];
-      let source = 'demo';
-      let note = 'Demo fallback used (configure ASTRO_API_KEY in Vercel or enter a key).';
-
-      try {
-        const headers = { 'Content-Type': 'application/json' };
-        if (apiKey) headers['x-api-key'] = apiKey;
-
-        const res = await fetch('/api/planets', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(payload)
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `API returned status ${res.status}`);
-
-        if (data && Array.isArray(data.output) && data.output.length > 0) {
-          const rawObj = data.output[0];
-          planets = Object.values(rawObj)
-            .filter(p => p && typeof p === 'object' && p.name)
-            .slice(0, 8)
-            .map(p => ({
-              name: p.name,
-              sign: p.current_sign ? `Sign #${p.current_sign}` : (p.sign || 'N/A'),
-              fullDegree: p.fullDegree ? Number(p.fullDegree).toFixed(2) : '0.00',
-              isRetro: String(p.isRetro || false)
-            }));
-          source = 'live';
-          note = 'Live data fetched via /api/planets serverless proxy';
-        } else {
-          throw new Error('Unexpected API response format.');
-        }
-      } catch (err) {
-        note = `Live API unavailable (${err.message}). Showing structured fallback report.`;
-      }
-
-      const sunSign = getSunSign(month, date);
-      if (planets.length === 0) {
-        planets = buildDemoPlanets(sunSign, year + month + date + hours);
-      }
-
-      const report = {
-        id: Date.now(),
-        fullName, dob, tob, pob, sunSign,
-        planets, payload, source, note,
-        createdAt: new Date().toLocaleString()
-      };
-
-      const allReports = getReports();
-      allReports[session.email] = allReports[session.email] || [];
-      allReports[session.email].unshift(report);
-      saveReports(allReports);
-
-      renderReport(report);
-      renderHistory(session.email);
-
-      generateBtn.disabled = false;
-      generateBtn.innerHTML = '<span>Generate Astrology Report</span>';
-    });
-
-    function renderReport(report) {
-      document.getElementById('reportEmpty').classList.add('hidden');
-      document.getElementById('reportContent').classList.remove('hidden');
-
-      document.getElementById('repName').textContent = report.fullName;
-      document.getElementById('repMeta').textContent = `${report.dob} at ${report.tob} • ${report.pob}`;
-      document.getElementById('repSunSign').textContent = report.sunSign;
-      document.getElementById('reportStatus').textContent = report.note;
-
-      const badge = document.getElementById('sourceBadge');
-      badge.classList.remove('hidden');
-      if (report.source === 'live') {
-        badge.textContent = 'Live API';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700';
-      } else {
-        badge.textContent = 'Demo / Fallback';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700';
-      }
-
-      const grid = document.getElementById('planetsGrid');
-      grid.innerHTML = report.planets.map(p => `
-        <div class="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between">
-          <div>
-            <div class="font-semibold text-sm text-slate-800">${p.name}</div>
-            <div class="text-xs text-slate-500">${p.sign}</div>
-          </div>
-          <div class="text-right">
-            <div class="text-xs font-mono font-semibold text-indigo-600">${p.fullDegree}°</div>
-            <div class="text-[10px] ${p.isRetro === 'true' ? 'text-rose-500 font-semibold' : 'text-slate-400'}">
-              ${p.isRetro === 'true' ? 'Retrograde' : 'Direct'}
-            </div>
-          </div>
-        </div>
-      `).join('');
-
-      document.getElementById('apiPayloadPreview').textContent = JSON.stringify({
-        endpoint: 'POST /api/planets -> https://json.freeastrologyapi.com/planets',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': '<SERVER_ENV_OR_USER_KEY>' },
-        body: report.payload
-      }, null, 2);
-    }
-
-    function renderHistory(email) {
-      const list = (getReports()[email] || []);
-      const container = document.getElementById('historyList');
-      if (list.length === 0) {
-        container.innerHTML = '<p class="text-xs text-slate-400">No saved reports yet.</p>';
-        return;
-      }
-      container.innerHTML = `<div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3">` +
-        list.map(r => `
-          <button onclick='loadSavedReport("${r.id}")'
-            class="text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 transition">
-            <div class="font-semibold text-slate-800 text-xs">${r.fullName}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${r.dob} • ${r.sunSign}</div>
-            <div class="text-[10px] text-slate-400 mt-1">${r.createdAt}</div>
-          </button>
-        `).join('') + `</div>`;
-    }
-
-    window.loadSavedReport = function(id) {
-      const session = getSession();
-      if (!session) return;
-      const report = (getReports()[session.email] || []).find(r => String(r.id) === String(id));
-      if (report) renderReport(report);
+    const PLANET_META = {
+      Ascendant: { glyph: 'Ac', color: 'from-amber-400 to-orange-500', group: 'personal' },
+      Sun:       { glyph: '☉',  color: 'from-amber-300 to-yellow-500', group: 'personal' },
+      Moon:      { glyph: '☽',  color: 'from-sky-200 to-indigo-300',   group: 'personal' },
+      Mercury:   { glyph: '☿',  color: 'from-emerald-300 to-teal-500', group: 'personal' },
+      Venus:     { glyph: '♀',  color: 'from-pink-300 to-rose-400',    group: 'personal' },
+      Mars:      { glyph: '♂',  color: 'from-red-400 to-orange-600',   group: 'personal' },
+      Jupiter:   { glyph: '♃',  color: 'from-yellow-300 to-amber-500', group: 'outer' },
+      Saturn:    { glyph: '♄',  color: 'from-indigo-300 to-slate-500', group: 'outer' },
+      Rahu:      { glyph: '☊',  color: 'from-violet-400 to-purple-600',group: 'outer' },
+      Ketu:      { glyph: '☋',  color: 'from-fuchsia-400 to-pink-600', group: 'outer' },
+      Uranus:    { glyph: '♅',  color: 'from-cyan-300 to-blue-500',    group: 'outer' },
+      Neptune:   { glyph: '♆',  color: 'from-blue-300 to-indigo-500',  group: 'outer' },
+      Pluto:     { glyph: '♇',  color: 'from-slate-300 to-purple-500', group: 'outer' }
     };
 
-    function renderApp() {
-      const session = getSession();
-      if (session) {
+    const SIGN_ELEMENTS = {
+      Aries: 'Fire', Leo: 'Fire', Sagittarius: 'Fire',
+      Taurus: 'Earth', Virgo: 'Earth', Capricorn: 'Earth',
+      Gemini: 'Air', Libra: 'Air', Aquarius: 'Air',
+      Cancer: 'Water', Scorpio: 'Water', Pisces: 'Water'
+    };
+
+    const ZODIAC_SIGNS = [
+      'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+      'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'
+    ];
+
+    let currentReport = null;
+    let activeFilter = 'all';
+
+    // --- Toast Helper ---
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-100',
+        error: 'bg-rose-500/20 border-rose-400/40 text-rose-100',
+        info: 'bg-indigo-500/20 border-indigo-400/40 text-indigo-100'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border backdrop-blur-md text-xs font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(12px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // --- Auth Helpers ---
+    const getUsers = () => JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    const saveUsers = (users) => localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    const getSession = () => JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    const setSession = (user) => localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    const clearSession = () => localStorage.removeItem(SESSION_KEY);
+    const getHistory = () => JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    const saveHistory = (list) => localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+
+    function syncUI() {
+      const user = getSession();
+      const authView = document.getElementById('authView');
+      const appView = document.getElementById('appView');
+      const navUser = document.getElementById('navUser');
+      const navUserName = document.getElementById('navUserName');
+
+      if (user) {
         authView.classList.add('hidden');
         appView.classList.remove('hidden');
         navUser.classList.remove('hidden');
         navUser.classList.add('flex');
-        navUserName.textContent = session.name;
-        document.getElementById('fullName').value = session.name;
-        renderHistory(session.email);
+        navUserName.textContent = `Welcome, ${user.name}`;
+        document.getElementById('birthName').value = document.getElementById('birthName').value || user.name;
+        renderHistory();
       } else {
         authView.classList.remove('hidden');
         appView.classList.add('hidden');
@@ -481,7 +386,443 @@
       }
     }
 
-    renderApp();
+    // --- Auth Tab Switch ---
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+
+    tabLogin.addEventListener('click', () => {
+      loginForm.classList.remove('hidden');
+      registerForm.classList.add('hidden');
+      tabLogin.className = 'py-2 text-sm font-medium rounded-lg transition bg-amber-400 text-slate-950 shadow';
+      tabRegister.className = 'py-2 text-sm font-medium rounded-lg transition text-slate-400 hover:text-white';
+    });
+
+    tabRegister.addEventListener('click', () => {
+      registerForm.classList.remove('hidden');
+      loginForm.classList.add('hidden');
+      tabRegister.className = 'py-2 text-sm font-medium rounded-lg transition bg-amber-400 text-slate-950 shadow';
+      tabLogin.className = 'py-2 text-sm font-medium rounded-lg transition text-slate-400 hover:text-white';
+    });
+
+    // --- Register ---
+    registerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const password = document.getElementById('regPassword').value;
+
+      const users = getUsers();
+      if (users.some(u => u.email === email)) {
+        showToast('An account with this email already exists.', 'error');
+        return;
+      }
+
+      const newUser = { name, email, password };
+      users.push(newUser);
+      saveUsers(users);
+      setSession({ name, email });
+      showToast('Account created! Welcome to AstroInsight.', 'success');
+      registerForm.reset();
+      syncUI();
+    });
+
+    // --- Login ---
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+
+      const found = getUsers().find(u => u.email === email && u.password === password);
+      if (!found) {
+        showToast('Invalid email or password.', 'error');
+        return;
+      }
+
+      setSession({ name: found.name, email: found.email });
+      showToast(`Signed in as ${found.name}.`, 'success');
+      loginForm.reset();
+      syncUI();
+    });
+
+    // --- Logout ---
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      clearSession();
+      document.getElementById('reportSection').classList.add('hidden');
+      showToast('Signed out successfully.', 'info');
+      syncUI();
+    });
+
+    // --- Demo Fallback Generator ---
+    function buildFallbackPlanets(name, dateStr, timeStr) {
+      const seed = (name + dateStr + timeStr).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const names = ['Ascendant', 'Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Rahu', 'Ketu'];
+      return names.map((pName, idx) => {
+        const signIndex = (seed + idx * 3) % 12;
+        const degree = ((seed + idx * 17) % 29) + (((seed + idx * 7) % 99) / 100);
+        const house = ((idx + seed) % 12) + 1;
+        const isRetro = (pName === 'Rahu' || pName === 'Ketu') ? true : ((seed + idx) % 5 === 0 && pName !== 'Sun' && pName !== 'Moon' && pName !== 'Ascendant');
+        return {
+          name: pName,
+          sign: ZODIAC_SIGNS[signIndex],
+          normDegree: Number(degree.toFixed(2)),
+          house,
+          isRetro
+        };
+      });
+    }
+
+    // --- Normalize API Response ---
+    function normalizePlanets(raw) {
+      const arr = Array.isArray(raw?.output)
+        ? raw.output
+        : Array.isArray(raw?.output?.[0])
+          ? raw.output[0]
+          : raw?.output && typeof raw.output === 'object'
+            ? Object.values(raw.output[1] || raw.output)
+            : [];
+
+      const cleaned = arr
+        .filter(item => item && typeof item === 'object' && (item.name || item.planet))
+        .map(item => {
+          const signIdx = typeof item.current_sign === 'number' ? item.current_sign - 1 : -1;
+          return {
+            name: item.name || item.planet || 'Planet',
+            sign: item.zodiac_sign_name || (signIdx >= 0 ? ZODIAC_SIGNS[signIdx % 12] : 'Unknown'),
+            normDegree: Number((item.normDegree ?? item.fullDegree ?? 0).toFixed(2)),
+            house: item.house_number ?? item.house ?? '-',
+            isRetro: item.isRetro === 'true' || item.isRetro === true
+          };
+        });
+
+      return cleaned.length > 0 ? cleaned : null;
+    }
+
+    // --- Render Report ---
+    function renderReport(report) {
+      currentReport = report;
+      activeFilter = 'all';
+
+      document.getElementById('reportSection').classList.remove('hidden');
+      document.getElementById('reportTitle').textContent = `${report.name}'s Birth Chart`;
+      document.getElementById('reportMeta').textContent = `${report.date} • ${report.time} • ${report.place}`;
+
+      const badge = document.getElementById('reportSourceBadge');
+      if (report.source === 'live') {
+        badge.textContent = 'Live API Data';
+        badge.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+      } else {
+        badge.textContent = 'Demo / Fallback Mode';
+        badge.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+      }
+
+      document.getElementById('payloadPreview').textContent = JSON.stringify(report.payload, null, 2);
+
+      // Reset filter chips
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        const isAll = btn.dataset.filter === 'all';
+        btn.className = isAll
+          ? 'filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-white/15 text-white border border-white/20'
+          : 'filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-white/5 text-slate-400 hover:text-white border border-white/10';
+      });
+
+      renderPlanetsGrid();
+      renderSummary();
+      switchReportTab('positions');
+      document.getElementById('reportSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderPlanetsGrid() {
+      if (!currentReport) return;
+      const grid = document.getElementById('planetsGrid');
+      const filtered = currentReport.planets.filter(p => {
+        const meta = PLANET_META[p.name] || { group: 'outer' };
+        if (activeFilter === 'personal') return meta.group === 'personal';
+        if (activeFilter === 'outer') return meta.group === 'outer';
+        if (activeFilter === 'retro') return p.isRetro;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-400">No planets match this filter.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const meta = PLANET_META[p.name] || { glyph: '✦', color: 'from-indigo-400 to-purple-500' };
+        return `
+          <div class="rounded-xl p-4 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-full bg-gradient-to-br ${meta.color} flex items-center justify-center text-slate-950 font-bold text-lg shrink-0 shadow-md">
+              ${meta.glyph}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-semibold text-sm text-white truncate print-dark">${p.name}</h3>
+                ${p.isRetro ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30">Retro R</span>` : ''}
+              </div>
+              <p class="text-amber-300 text-xs font-medium mt-0.5">${p.sign}</p>
+              <div class="flex items-center gap-2 mt-2 text-[11px] text-slate-300 tabular-nums">
+                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">${p.normDegree}°</span>
+                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10">House ${p.house}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSummary() {
+      if (!currentReport) return;
+      const asc = currentReport.planets.find(p => p.name === 'Ascendant');
+      const sun = currentReport.planets.find(p => p.name === 'Sun');
+      const moon = currentReport.planets.find(p => p.name === 'Moon');
+
+      document.getElementById('summaryHighlights').innerHTML = [
+        { label: 'Ascendant (Lagna)', value: asc ? asc.sign : '—', sub: asc ? `${asc.normDegree}°` : '' },
+        { label: 'Sun Sign', value: sun ? sun.sign : '—', sub: sun ? `House ${sun.house}` : '' },
+        { label: 'Moon Sign', value: moon ? moon.sign : '—', sub: moon ? `House ${moon.house}` : '' }
+      ].map(item => `
+        <div class="rounded-xl p-4 bg-white/[0.04] border border-white/10">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">${item.label}</p>
+          <p class="font-display text-xl font-bold text-amber-300 mt-1">${item.value}</p>
+          <p class="text-xs text-slate-400 mt-0.5 tabular-nums">${item.sub}</p>
+        </div>
+      `).join('');
+
+      const counts = { Fire: 0, Earth: 0, Air: 0, Water: 0 };
+      currentReport.planets.forEach(p => {
+        const el = SIGN_ELEMENTS[p.sign];
+        if (el) counts[el]++;
+      });
+      const total = currentReport.planets.length || 1;
+      const barColors = {
+        Fire: 'bg-orange-400',
+        Earth: 'bg-emerald-400',
+        Air: 'bg-sky-400',
+        Water: 'bg-indigo-400'
+      };
+
+      document.getElementById('elementBars').innerHTML = `
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Elemental Balance</h3>
+        ${Object.entries(counts).map(([el, count]) => {
+          const pct = Math.round((count / total) * 100);
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">${el}</span>
+                <span class="text-slate-400 tabular-nums">${count} planets (${pct}%)</span>
+              </div>
+              <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                <div class="h-full ${barColors[el]} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    // --- Report Tabs & Filters ---
+    function switchReportTab(tabName) {
+      document.querySelectorAll('.report-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'report-tab px-4 py-1.5 rounded-lg text-xs font-medium transition bg-amber-400 text-slate-950'
+          : 'report-tab px-4 py-1.5 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white';
+      });
+      document.getElementById('tabPanelPositions').classList.toggle('hidden', tabName !== 'positions');
+      document.getElementById('tabPanelSummary').classList.toggle('hidden', tabName !== 'summary');
+      document.getElementById('tabPanelPayload').classList.toggle('hidden', tabName !== 'payload');
+      document.getElementById('planetFilters').classList.toggle('hidden', tabName !== 'positions');
+    }
+
+    document.querySelectorAll('.report-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchReportTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach(b => {
+          b.className = b === btn
+            ? 'filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-white/15 text-white border border-white/20'
+            : 'filter-chip px-3 py-1 rounded-full text-[11px] font-medium bg-white/5 text-slate-400 hover:text-white border border-white/10';
+        });
+        renderPlanetsGrid();
+      });
+    });
+
+    // --- Copy Actions ---
+    document.getElementById('copyJsonBtn').addEventListener('click', () => {
+      if (!currentReport) return;
+      navigator.clipboard.writeText(JSON.stringify(currentReport.payload, null, 2));
+      showToast('API payload JSON copied!', 'success');
+    });
+
+    document.getElementById('copyReportBtn').addEventListener('click', () => {
+      if (!currentReport) return;
+      const lines = [
+        `AstroInsight Report — ${currentReport.name}`,
+        `Birth: ${currentReport.date} at ${currentReport.time}, ${currentReport.place}`,
+        '',
+        ...currentReport.planets.map(p => `• ${p.name}: ${p.sign} (${p.normDegree}°, House ${p.house})${p.isRetro ? ' [R]' : ''}`)
+      ];
+      navigator.clipboard.writeText(lines.join('\n'));
+      showToast('Report summary copied to clipboard!', 'success');
+    });
+
+    // --- History ---
+    function renderHistory() {
+      const user = getSession();
+      const listEl = document.getElementById('historyList');
+      const clearBtn = document.getElementById('clearHistoryBtn');
+      if (!user) return;
+
+      const userReports = getHistory().filter(r => r.userEmail === user.email);
+      clearBtn.classList.toggle('hidden', userReports.length === 0);
+
+      if (userReports.length === 0) {
+        listEl.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 rounded-xl border border-dashed border-white/15 bg-white/[0.02]">
+            <div class="w-10 h-10 rounded-full bg-amber-400/10 text-amber-300 flex items-center justify-center text-lg mb-2.5">✧</div>
+            <p class="text-sm font-medium text-slate-200">No saved reports yet</p>
+            <p class="text-xs text-slate-400 mt-1">Fill out your birth details to generate your first chart.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = userReports.map(r => `
+        <button data-id="${r.id}" class="history-item w-full text-left p-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 transition flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-white truncate">${r.name}</p>
+            <p class="text-[11px] text-slate-400 truncate">${r.date} • ${r.time} • ${r.place}</p>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full shrink-0 ${r.source === 'live' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+            ${r.source === 'live' ? 'Live' : 'Demo'}
+          </span>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.history-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const found = getHistory().find(item => item.id === btn.dataset.id);
+          if (found) renderReport(found);
+        });
+      });
+    }
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      const user = getSession();
+      if (!user) return;
+      saveHistory(getHistory().filter(r => r.userEmail !== user.email));
+      renderHistory();
+      showToast('Saved reports cleared.', 'info');
+    });
+
+    // --- Birth Form Submit ---
+    document.getElementById('birthForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = getSession();
+      if (!user) {
+        showToast('Please sign in first.', 'error');
+        return;
+      }
+
+      const name = document.getElementById('birthName').value.trim();
+      const dateStr = document.getElementById('birthDate').value;
+      const timeStr = document.getElementById('birthTime').value;
+      const place = document.getElementById('birthPlace').value.trim();
+
+      if (!name || !dateStr || !timeStr || !place) {
+        showToast('Please fill in all birth details.', 'error');
+        return;
+      }
+
+      const [year, month, date] = dateStr.split('-').map(Number);
+      const [hours, minutes] = timeStr.split(':').map(Number);
+
+      const payload = {
+        year,
+        month,
+        date,
+        hours,
+        minutes,
+        seconds: 0,
+        latitude: 28.6139,
+        longitude: 77.2090,
+        timezone: 5.5,
+        config: {
+          observation_point: 'topocentric',
+          ayanamsha: 'lahiri'
+        }
+      };
+
+      const loading = document.getElementById('loadingState');
+      const reportSec = document.getElementById('reportSection');
+      const btn = document.getElementById('generateBtn');
+
+      reportSec.classList.add('hidden');
+      loading.classList.remove('hidden');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      let planets = null;
+      let source = 'fallback';
+
+      try {
+        const res = await fetch('/api/planets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const normalized = normalizePlanets(data);
+          if (normalized) {
+            planets = normalized;
+            source = 'live';
+          }
+        }
+      } catch (err) {
+        console.warn('API proxy unavailable, using structured fallback:', err);
+      }
+
+      if (!planets) {
+        planets = buildFallbackPlanets(name, dateStr, timeStr);
+        source = 'fallback';
+      }
+
+      const newReport = {
+        id: Date.now().toString(),
+        userEmail: user.email,
+        name,
+        date: dateStr,
+        time: timeStr,
+        place,
+        source,
+        payload,
+        planets
+      };
+
+      const history = getHistory();
+      history.unshift(newReport);
+      saveHistory(history.slice(0, 20));
+
+      loading.classList.add('hidden');
+      btn.disabled = false;
+      btn.classList.remove('opacity-60');
+
+      renderHistory();
+      renderReport(newReport);
+      showToast(
+        source === 'live' ? 'Live astrology report generated!' : 'Report generated using structured fallback data.',
+        source === 'live' ? 'success' : 'info'
+      );
+    });
+
+    // Init
+    syncUI();
   </script>
 </body>
 </html>
